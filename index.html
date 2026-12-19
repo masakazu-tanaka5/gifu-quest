@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#24382e">
-  <title>ぎふ探訪クエスト v0.2.0</title>
+  <title>ぎふ探訪クエスト ～時をつむぐ旅人～ v0.3.0</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <header class="masthead">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">岐</span><div><h1>ぎふ探訪クエスト</h1><p>金華山から、まちの記憶をたどる。</p></div></div>
-    <div class="header-actions"><button class="mode-button" id="atlasButton" type="button">探索図鑑</button><button class="mode-button" id="modeButton" type="button">お試しモード</button></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">岐</span><div><h1>ぎふ探訪クエスト<span class="brand-subtitle">～時をつむぐ旅人～</span></h1><p>つむぎと一緒に、まちの記憶を集めよう。</p></div></div>
+    <div class="header-actions"><button class="mode-button" id="storyButton" type="button">物語を読む</button><button class="mode-button" id="atlasButton" type="button">探索図鑑</button><button class="mode-button" id="modeButton" type="button">お試しモード</button></div>
   </header>
   <main>
     <section class="intro">
@@ -40,6 +40,7 @@
   <dialog id="modeDialog"><form method="dialog"><h2>探索モードを選ぶ</h2><p>お試しの発見記録は、実際の探索記録とは別に保存されます。</p><button id="chooseGPS" value="gps" class="primary">GPSで探索する</button><button id="chooseDemo" value="demo">お試しで探索する</button><button value="cancel">閉じる</button></form></dialog>
   <dialog id="atlasDialog" class="atlas-dialog" aria-labelledby="atlasTitle"><div class="dialog-heading"><h2 id="atlasTitle">探索図鑑</h2><form method="dialog"><button type="submit" autofocus>地図に戻る</button></form></div><p id="atlasProgress"></p><div id="atlasCards" class="atlas-grid"></div></dialog>
   <dialog id="quizDialog" aria-labelledby="quizTitle"><div class="dialog-heading"><h2 id="quizTitle">名所のクイズ</h2><form method="dialog"><button type="submit" autofocus>閉じる</button></form></div><div id="quizContent"></div></dialog>
+  <dialog id="storyDialog" class="story-dialog" aria-labelledby="storyTitle"><div class="dialog-heading"><h2 id="storyTitle"></h2><form method="dialog"><button type="submit" autofocus>閉じる</button></form></div><div id="storyContent"></div><div id="storyActions" class="story-actions"></div><p id="fictionNotice" class="fiction-notice"></p></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="./app.js"></script>

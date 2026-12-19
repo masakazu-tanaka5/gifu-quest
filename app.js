@@ -1,4 +1,6 @@
 import {quests} from "./quests.js";
+import {characters,story} from "./story.js";
+import {openingSeen,markOpeningSeen,readStoryProgress,saveStoryProgress,collectionSignature,shouldCelebrate} from "./story-logic.js";
 import {answerQuest,spotState,readCompletions,saveCompletions} from "./logic.js";
 import {spots} from "./spots.js";
 import {distanceMeters,canDiscover,readRecords,storageKey,stepPosition,interpolatePosition} from "./logic.js";
@@ -8,11 +10,30 @@ let mode="demo", selected=spots[1], position={lat:35.4319,lng:136.7749}, watch=n
 let records=load(), map, player, accuracyCircle, markers=new Map(), range, toastTimer;
 let completed=loadCompleted(), quizSpot=null;
 let walking=false,frame=null,face="right";
+let scene=null,sceneAction=null,returnToAtlas=false,focusOrigin=null;
+let achievements=loadStoryProgress();
 const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
 const travelerHTML='<div class="traveler"><div class="traveler-shadow"></div><div class="traveler-sprite"><i class="traveler-leg leg-a"></i><i class="traveler-leg leg-b"></i><i class="traveler-pack"></i><i class="traveler-coat"></i><i class="traveler-arm arm-a"></i><i class="traveler-arm arm-b"></i><i class="traveler-scarf"></i><i class="traveler-head"></i><i class="traveler-hat"></i><i class="traveler-eye"></i></div></div>';
 function load(){try{return readRecords(localStorage,mode,ids)}catch{return new Set()}}
 function loadCompleted(){try{return readCompletions(localStorage,mode,records,Object.keys(quests))}catch{return new Set()}}
 function persistCompleted(){try{return saveCompletions(localStorage,mode,completed)}catch{return false}}
+function loadStoryProgress(){try{return readStoryProgress(localStorage,mode)}catch{return new Set()}}
+function persistStory(){try{return saveStoryProgress(localStorage,mode,achievements)}catch{return false}}
+function modalOpen(){return !!document.querySelector("dialog[open]")}
+// Only one modal is open. Cancel movement before moving focus into it.
+function showDialog(dialog){
+  if(dialog.open)return;
+  if(!modalOpen())focusOrigin=document.activeElement;
+  map?.stop();
+  if(walking){cancelWalk();setPosition(position)}
+  document.querySelectorAll("dialog[open]").forEach(d=>d.close());
+  dialog.returnValue="";
+  dialog.showModal();
+  dialog.scrollTop=0;
+}
+function restoreFocus(){
+  if(!modalOpen())(focusOrigin?.isConnected?focusOrigin:$("quiz")).focus({preventScroll:true});
+}
 const stateLabels={undiscovered:"○ 未発見",discovered:"✓ 発見済み",completed:"★ 攻略済み"};
 function state(id){return spotState(id,records,completed)}
 function save(){try{localStorage.setItem(storageKey(mode),JSON.stringify([...records]));return true}catch{return false}}
@@ -33,10 +54,12 @@ function draw(){
   <p class="desc">${selected.description}</p><p class="distance">${d===null?"現在地を取得すると距離が表示されます":("現在地から "+formatDistance(d)+" ・ 発見範囲 "+selected.radius+" m")}</p>
   <button id="discover" class="primary" type="button" ${!eligible||done?"disabled":""}>${done?stateLabels[state(selected.id)]:walking?"移動中…":eligible?"この名所を発見する":mode==="gps"&&position&&position.accuracy>50?"GPSの精度向上を待っています":"発見範囲に近づこう"}</button>
   <button id="quiz" class="quiz-button" type="button" ${!done||!quests[selected.id]?"disabled":""}>${completed.has(selected.id)?"クイズを再閲覧・再挑戦":"クイズに挑戦する"}</button>
+  ${done&&story.discoveries[selected.id]?'<button id="conversation" class="quiz-button" type="button">つむぎとの会話を読む</button>':""}
   ${mode==="demo"?'<button id="jump" type="button" class="jump-button">この名所へお試し移動</button>':""}
   <a class="source" href="${selected.info}" target="_blank" rel="noopener noreferrer">名所の紹介ページ ↗</a>`;
   $("discover").onclick=discover;
   $("quiz").onclick=()=>openQuiz(selected.id);
+  if($("conversation"))$("conversation").onclick=()=>openScene("discovery",selected.id);
   if(mode==="demo") $("jump").onclick=()=>walkTo({lat:selected.lat,lng:selected.lng},true);
   $("spots").innerHTML=spots.map(s=>`<button type="button" class="spot-row ${s.id===selected.id?"active":""}" data-id="${s.id}" aria-pressed="${s.id===selected.id}"><span class="emblem">${s.symbol}</span><span><strong>${s.name}</strong><small>${s.category}${position?" ・ "+formatDistance(distanceMeters(position,s)):""}</small></span><span class="state ${state(s.id)}">${stateLabels[state(s.id)]}</span></button>`).join("");
   if(map){
@@ -63,7 +86,7 @@ function cancelWalk(){
   updateTraveler();
 }
 function walkTo(target,follow=false){
-  if(mode!=="demo"||!position)return;
+  if(mode!=="demo"||!position||modalOpen())return;
   cancelWalk();
   const origin={lat:position.lat,lng:position.lng},distance=distanceMeters(origin,target);
   if(target.lng<origin.lng)face="left";
@@ -101,18 +124,19 @@ function setPosition(p){
   draw();
 }
 function discover(){
-  if(walking||!canDiscover(position,selected,mode)||records.has(selected.id))return;
+  if(modalOpen()||walking||!canDiscover(position,selected,mode)||records.has(selected.id))return;
   records.add(selected.id);
   const persisted=save();
   draw();
   toast(selected.name+"を発見しました！"+(persisted?"":"（保存できませんでした）"));
+  if(story.discoveries[selected.id])openScene("discovery",selected.id);
 }
 function switchMode(next){
   if(next===mode)return;
   cancelWalk();
   generation++;
   if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}
-  mode=next;records=load();completed=loadCompleted();position=null;
+  mode=next;records=load();completed=loadCompleted();achievements=loadStoryProgress();position=null;
   if(mode==="demo"){setPosition({lat:35.4319,lng:136.7749});return}
   $("positionStatus").textContent="現在地を取得しています…";
   draw();
@@ -138,20 +162,24 @@ document.addEventListener("keydown",e=>{
   const direction={ArrowUp:"north",ArrowDown:"south",ArrowLeft:"west",ArrowRight:"east"}[e.key];
   if(direction){e.preventDefault();e.stopPropagation();if(!e.repeat)walkDirection(direction)}
 },true);
-$("modeButton").onclick=()=>$("modeDialog").showModal();
-$("modeDialog").addEventListener("close",()=>{const next=$("modeDialog").returnValue;if(next==="gps"||next==="demo")switchMode(next)});
+$("modeButton").onclick=()=>showDialog($("modeDialog"));
+$("modeDialog").querySelector("form").addEventListener("submit",e=>{
+  e.preventDefault();const next=e.submitter?.value;
+  $("modeDialog").close();
+  if(next==="gps"||next==="demo"){switchMode(next);maybeCelebrate()}
+});
 $("locate").onclick=()=>{if(map&&position)map.setView([position.lat,position.lng],Math.max(15,map.getZoom()))};
-$("reset").onclick=()=>{if(confirm("このモードの発見・攻略・カード記録をすべて消去しますか？")){records.clear();completed.clear();const discoveriesSaved=save(), completionsSaved=persistCompleted();const saved=discoveriesSaved&&completionsSaved;draw();toast(saved?"記録を消去しました":"記録を保存できませんでした")}};
+$("reset").onclick=()=>{if(confirm("このモードの発見・攻略・カード・達成演出の記録をすべて消去しますか？")){records.clear();completed.clear();achievements.clear();const discoveriesSaved=save(), completionsSaved=persistCompleted(), storySaved=persistStory();const saved=discoveriesSaved&&completionsSaved&&storySaved;draw();toast(saved?"記録を消去しました":"記録を保存できませんでした")}};
 
 function cardHTML(s){
   const q=quests[s.id];
-  return `<div class="spot-title"><span class="emblem">${s.symbol}</span><div><p class="category">${s.category}</p><h3>${s.name}</h3></div></div><p>${q.card.description}</p><a href="${q.sourceUrl}" target="_blank" rel="noopener noreferrer">公式紹介ページ ↗</a>`;
+  return `<p class="card-number">記憶のカード No. ${q.card.number}</p><div class="spot-title"><span class="emblem">${s.symbol}</span><div><p class="category">${s.category}</p><h3>${s.name}</h3></div></div><p>${q.card.description}</p><a href="${q.sourceUrl}" target="_blank" rel="noopener noreferrer">公式紹介ページ ↗</a>`;
 }
 function openQuiz(id){
   if(!records.has(id)||!quests[id])return;
   quizSpot=spots.find(s=>s.id===id);
   renderQuiz();
-  $("quizDialog").showModal();
+  showDialog($("quizDialog"));
 }
 function renderQuiz(){
   const s=quizSpot,q=quests[s.id];
@@ -168,15 +196,88 @@ $("quizContent").addEventListener("click",e=>{
   $("quizContent").querySelectorAll("[data-choice]").forEach(b=>{b.disabled=true});
   $("quizResult").innerHTML=`<h3>${result.correct?"正解！":"不正解"}</h3><p>正解：${q.choices[q.answer]}</p><p>${q.explanation}</p><a href="${q.sourceUrl}" target="_blank" rel="noopener noreferrer">解説の出典（公式）↗</a>${result.correct?`<p>${result.acquired?"歴史カードを獲得しました！":"この歴史カードは獲得済みです。"}</p><article class="history-card">${cardHTML(quizSpot)}</article>`:""}${saved?"":'<p class="save-warning">保存できませんでした。再読み込みすると今回の記録が失われる場合があります。</p>'}<button id="retryQuiz" type="button">もう一度挑戦する</button>`;
   draw();
-  if($("atlasDialog").open)renderAtlas();
+  if(result.correct){
+    if(result.acquired)openScene("reward",quizSpot.id,!saved);
+    else $("quizResult").insertAdjacentHTML("afterbegin",guideHTML(story.correct)+`<p class="guide-quote">${story.correct.lines.join(" ")}</p>`);
+  }
 });
 function renderAtlas(){
   $("atlasProgress").textContent=(mode==="demo"?"お試しモード":"GPSモード")+" ｜ 発見済み "+records.size+" / "+spots.length+" ｜ 獲得カード "+completed.size+" / "+Object.keys(quests).length;
-  $("atlasCards").innerHTML=spots.map(s=>`<article class="history-card ${state(s.id)}"><p class="card-state">${stateLabels[state(s.id)]}</p>${completed.has(s.id)?cardHTML(s):`<div class="spot-title"><span class="emblem">${s.symbol}</span><h3>${s.name}</h3></div><p>${records.has(s.id)?"クイズ未攻略":"カード未獲得 — 名所を発見するとクイズに挑戦できます。"}</p>`}${records.has(s.id)&&quests[s.id]?`<button type="button" data-quest="${s.id}">${completed.has(s.id)?"クイズを再閲覧・再挑戦":"クイズに挑戦する"}</button>`:""}</article>`).join("");
+  $("atlasCards").innerHTML=spots.map(s=>`<article class="history-card ${state(s.id)}"><p class="card-state">${stateLabels[state(s.id)]}</p>${completed.has(s.id)?cardHTML(s):`<p class="card-number">No. ${quests[s.id]?.card.number??s.id} ・ 未獲得</p><div class="spot-title"><span class="emblem">${s.symbol}</span><h3>${s.name}</h3></div><p>${records.has(s.id)?"クイズ未攻略":"カード未獲得 — 名所を発見するとクイズに挑戦できます。"}</p>`}${records.has(s.id)&&quests[s.id]?`<button type="button" data-quest="${s.id}">${completed.has(s.id)?"クイズを再閲覧・再挑戦":"クイズに挑戦する"}</button>`:""}</article>`).join("");
 }
-$("atlasButton").onclick=()=>{renderAtlas();$("atlasDialog").showModal()};
+$("atlasButton").onclick=openAtlas;
 $("atlasCards").addEventListener("click",e=>{const b=e.target.closest("[data-quest]");if(b)openQuiz(b.dataset.quest)});
-$("quizDialog").addEventListener("close",()=>{quizSpot=null;$("quizContent").replaceChildren()});
+$("quizDialog").addEventListener("close",()=>{if(!$("quizDialog").open){quizSpot=null;$("quizContent").replaceChildren()}});
+
+function openAtlas(){renderAtlas();showDialog($("atlasDialog"))}
+function guideHTML(data){
+  const c=characters[data.characterId],p=c.portrait;
+  const portrait=p.type==="image"&&p.src
+    ?`<img class="guide-image" src="${p.src}" alt="${p.alt}">`
+    :`<span class="guide-portrait ${p.className}" role="img" aria-label="${p.alt}"><i class="guide-hair"></i><i class="guide-face"></i><i class="guide-coat"></i><i class="guide-thread"></i></span>`;
+  return `<div class="guide"><div>${portrait}</div><div><p class="guide-name">${c.name}<span>${c.role}</span></p></div></div>`;
+}
+function openScene(kind,id=null,saveFailed=false){
+  const data=kind==="discovery"?story.discoveries[id]:story[kind];
+  if(!data||kind==="discovery"&&!records.has(id))return;
+  scene={kind,id,data,page:0,saveFailed};
+  sceneAction=null;
+  renderScene();
+  showDialog($("storyDialog"));
+}
+function renderScene(){
+  const {kind,id,data,page,saveFailed}=scene;
+  $("storyDialog").dataset.scene=kind;
+  $("storyTitle").textContent=data.title;
+  $("fictionNotice").textContent=story.fictionNotice;
+  const lines=kind==="discovery"?[data.lines[page]]:data.lines;
+  $("storyContent").innerHTML=guideHTML(data)+`<div class="story-lines" tabindex="-1">${lines.map(line=>`<p>${line}</p>`).join("")}</div>`+
+    (kind==="reward"?`<article class="history-card completed reward-card">${cardHTML(spots.find(s=>s.id===id))}</article><section class="reward-explanation"><h3>クイズの解説</h3><p>正解：${quests[id].choices[quests[id].answer]}</p><p>${quests[id].explanation}</p></section>`:"")+
+    (saveFailed?'<p class="save-warning">保存できませんでした。再読み込み後に記録が失われる場合があります。</p>':"");
+  $("storyActions").innerHTML=kind==="opening"
+    ?'<button type="button" class="primary" data-story-action="gps">冒険を始める（GPSモード）</button><button type="button" data-story-action="demo">お試しで冒険する</button><button type="button" data-story-action="continue">スキップ</button>'
+    :kind==="discovery"&&page<data.lines.length-1
+      ?`<p class="conversation-progress">${page+1} / ${data.lines.length}</p><button type="button" class="primary" data-story-action="next">次へ</button><button type="button" data-story-action="skip">会話をスキップ</button>`
+      :kind==="discovery"
+        ?'<button type="button" class="primary" data-story-action="quiz">クイズに挑戦する</button><button type="button" data-story-action="continue">探索を続ける</button>'
+        :'<button type="button" class="primary" data-story-action="atlas">探索図鑑へ</button><button type="button" data-story-action="continue">探索を続ける</button>';
+}
+function openOpening(){
+  let saved=false;
+  try{saved=markOpeningSeen(localStorage)}catch{}
+  openScene("opening",null,!saved);
+}
+function maybeCelebrate(){
+  if(modalOpen()||!shouldCelebrate(ids,completed,achievements))return false;
+  achievements.add(collectionSignature(ids));
+  const saved=persistStory();
+  openScene("achievement",null,!saved);
+  return true;
+}
+$("storyActions").addEventListener("click",e=>{
+  const action=e.target.closest("[data-story-action]")?.dataset.storyAction;
+  if(!action||!scene)return;
+  if(action==="next"||action==="skip"){
+    scene.page=action==="skip"?scene.data.lines.length-1:scene.page+1;
+    renderScene();$("storyContent").querySelector(".story-lines").focus({preventScroll:true});
+    $("storyDialog").scrollTop=0;
+    return;
+  }
+  sceneAction=action;
+  $("storyDialog").close();
+});
+$("storyDialog").addEventListener("close",()=>{
+  if($("storyDialog").open||!scene)return;
+  const previous=scene,action=sceneAction;
+  scene=null;sceneAction=null;
+  if(previous.kind==="opening"&&(action==="gps"||action==="demo"))switchMode(action);
+  if(action==="quiz"){openQuiz(previous.id);return}
+  if(action==="atlas")returnToAtlas=true;
+  if(maybeCelebrate())return;
+  if(returnToAtlas){returnToAtlas=false;openAtlas()}
+});
+$("storyButton").onclick=openOpening;
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("close",restoreFocus));
 
 if(window.L){
   map=L.map("map",{scrollWheelZoom:true,keyboard:false}).setView([35.431,136.771],14);
@@ -187,5 +288,9 @@ if(window.L){
   map.fitBounds(spots.map(s=>[s.lat,s.lng]),{padding:[35,35],maxZoom:15});
 }else{$("mapError").hidden=false}
 draw();
+let seen=false;
+try{seen=openingSeen(localStorage)}catch{}
+if(!seen)openOpening();
+else maybeCelebrate();
 // Re-evaluate GPS freshness if the device stops sending fixes.
 setInterval(()=>{if(mode==="gps"&&position&&Date.now()-position.timestamp>30000){position=null;$("positionStatus").textContent="新しいGPS位置を待っています。";draw()}},1000);

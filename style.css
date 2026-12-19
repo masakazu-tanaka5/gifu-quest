@@ -51,3 +51,34 @@ dialog{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contai
 .card-state{font-weight:700}.atlas-dialog{width:min(860px,calc(100vw - 24px))}.atlas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
 .save-warning{color:#913e28;font-weight:700}
 @media(max-width:760px){.masthead{flex-wrap:wrap}.header-actions{margin-left:auto}.header-actions button{min-height:44px}.atlas-grid{grid-template-columns:1fr}dialog{padding:18px}.spot-row{grid-template-columns:34px minmax(0,1fr)}.spot-row .state{grid-column:2}.intro{align-items:flex-start}.progress-box strong{font-size:20px}}
+
+/* Original guide and memory cards; all artwork is CSS, with no external assets. */
+.brand-subtitle{display:block;font-size:12px;letter-spacing:.12em;margin-top:4px}
+.brand{min-width:0}.brand h1{overflow-wrap:anywhere}.brand-mark{flex-shrink:0}
+.story-dialog{width:min(540px,calc(100vw - 24px))}
+.guide{display:flex;align-items:center;gap:14px;margin:10px 0 18px}
+.guide-name{font-size:18px!important;font-weight:800}.guide-name span{display:block;font-size:11px;color:#66705e;font-weight:400}
+.guide-portrait{display:block;position:relative;width:86px;height:90px;border-radius:24px;background:#e8e3cf;border:1px solid #cab991;overflow:hidden}
+.guide-portrait i{position:absolute;display:block}
+.guide-hair{width:48px;height:53px;left:19px;top:15px;border-radius:24px 24px 12px 12px;background:#343e34}
+.guide-face{width:34px;height:34px;left:26px;top:25px;border-radius:12px 12px 16px 16px;background:#f1d0a4;border-top:7px solid #343e34}
+.guide-face:before{content:"";position:absolute;left:8px;top:10px;width:3px;height:4px;background:#344132;border-radius:50%;box-shadow:15px 0 #344132}
+.guide-face:after{content:"";position:absolute;left:13px;top:19px;width:9px;height:4px;border-bottom:2px solid #9a604c;border-radius:50%}
+.guide-coat{width:58px;height:40px;left:14px;top:59px;border-radius:22px 22px 0 0;background:#49765e;border:2px solid #365140}
+.guide-coat:before{content:"";position:absolute;left:24px;top:0;width:8px;height:40px;background:#dfbe73;transform:rotate(-20deg)}
+.guide-thread{width:22px;height:22px;left:55px;top:10px;border:3px double #ae753d;border-radius:50%;background:#f3dfac}
+.guide-thread:after{content:"";position:absolute;left:5px;top:15px;width:3px;height:15px;background:#ae753d;transform:rotate(-20deg)}
+.guide-image{display:block;width:86px;height:90px;object-fit:contain}
+.story-lines{display:grid;gap:13px;border-left:3px solid #c5a36b;padding-left:15px}
+.story-lines p{line-height:1.9}.story-actions{display:grid;gap:10px;margin-top:22px}
+.story-actions button{min-height:46px}.fiction-notice{font-size:11px!important;color:#687161;border-top:1px solid var(--line);padding-top:12px;margin-top:18px}
+.conversation-progress{font-size:12px;color:#6f725f}
+.reward-explanation{display:grid;gap:10px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}.reward-explanation h3{font-size:16px}
+.history-card.completed{position:relative;border:2px solid #b89553;border-top:5px solid #b89553;background:linear-gradient(145deg,#fffcf1,#efe4c9);box-shadow:inset 0 0 0 4px #fff8,0 3px 7px #3b422010}
+.history-card.completed .emblem{width:64px;height:64px;border:3px double #b89553;border-radius:50%;font-size:36px;background:#e6d4a7}
+.card-number{font-size:11px!important;font-weight:800;letter-spacing:.08em;color:#7d592c}
+.history-card.undiscovered .emblem,.history-card.discovered .emblem{opacity:.55}
+.reward-card{margin:20px auto 0;width:100%;max-width:380px;animation:card-arrive .35s ease-out}
+@keyframes card-arrive{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.reward-card{animation:none}}
+@media(max-width:760px){.brand-subtitle{font-size:11px}.header-actions{gap:6px}.history-card.completed .spot-title{align-items:flex-start}.story-dialog .dialog-heading{align-items:flex-start}.story-dialog .dialog-heading h2{font-size:18px}}
