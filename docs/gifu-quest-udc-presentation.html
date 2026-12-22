@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</title>
+  <style>
+    :root {
+      --cream: #f5f2ea;
+      --card: #fbf9f4;
+      --green: #24382c;
+      --green2: #2f4838;
+      --sage: #e6ebe4;
+      --sage-dark: #3e5647;
+      --gold: #b59449;
+      --gold-bg: #f4ecd8;
+      --ink: #1f2922;
+      --muted: #5a6b5e;
+      --border: #d6d1c4;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #17241c;
+      color: var(--ink);
+      font-family: "Yu Gothic UI", "Hiragino Sans", "Meiryo", system-ui, -apple-system, sans-serif;
+    }
+
+    /* Top control bar */
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: rgba(23, 36, 28, 0.94);
+      border-bottom: 1px solid rgba(181, 148, 73, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 100;
+      color: var(--cream);
+      font-size: 13px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .toolbar-badge {
+      background: var(--green2);
+      border: 1px solid var(--gold);
+      color: var(--gold-bg);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--green2);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #3a5946;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .slide-counter {
+      min-width: 60px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--gold-bg);
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 48px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      z-index: 100;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: var(--gold);
+      transition: width 0.25s ease;
+    }
+
+    /* Stage */
+    .stage {
+      min-height: 100vh;
+      padding: 66px 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .deck {
+      width: 100%;
+      max-width: 1240px;
+    }
+
+    .slide {
+      display: none;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--cream);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+      padding: 28px 44px 38px;
+      flex-direction: column;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 8px;
+      background: var(--green);
+    }
+
+    .slide::after {
+      content: "";
+      position: absolute;
+      top: 8px; left: 0; right: 0;
+      height: 3px;
+      background: var(--gold);
+    }
+
+    /* Slide 1 cover */
+    .slide.cover {
+      background: var(--green);
+      color: var(--white);
+      padding: 36px 48px 34px;
+    }
+
+    .slide.cover::before {
+      height: 6px;
+      background: var(--gold);
+    }
+
+    .slide.cover::after {
+      top: auto;
+      bottom: 0;
+      height: 6px;
+      background: var(--gold);
+    }
+
+    /* Header & Footer */
+    .slide-header {
+      margin-top: 6px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--sage);
+      border: 1px solid var(--border);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 3px 14px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-size: clamp(20px, 2.1vw, 27px);
+      color: var(--green);
+      line-height: 1.25;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 14px;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      position: absolute;
+      left: 44px;
+      right: 44px;
+      bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .slide-footer strong {
+      color: var(--green);
+    }
+
+    /* Common layout utilities */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      height: 100%;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .card.sage { background: var(--sage); }
+    .card.gold { background: var(--gold-bg); border-color: var(--gold); }
+    .card.dark { background: var(--green); border-color: var(--green); color: var(--white); }
+    .card.dark2 { background: var(--green2); border-color: var(--green2); color: var(--white); }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 15.5px;
+      color: var(--green);
+    }
+
+    .card.dark h3, .card.dark2 h3 {
+      color: var(--gold-bg);
+    }
+
+    .card p, .card ul {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .card.dark p, .card.dark2 p {
+      color: var(--white);
+    }
+
+    .card ul {
+      padding-left: 18px;
+    }
+
+    .card li + li {
+      margin-top: 5px;
+    }
+
+    .shot-frame {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.09);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .shot-frame img {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .shot-cap {
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Slide 1 specific */
+    .cover-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 28px;
+      height: 100%;
+      align-items: center;
+    }
+
+    .cover-pill {
+      display: inline-block;
+      background: var(--green2);
+      border: 1px solid var(--gold);
+      color: var(--gold-bg);
+      padding: 5px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .cover-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .emblem {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--gold-bg);
+      border: 3px solid var(--gold);
+      color: var(--green);
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .cover-brand h1 {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 38px);
+      line-height: 1.15;
+    }
+
+    .cover-brand .sub {
+      font-size: clamp(16px, 1.6vw, 21px);
+      color: var(--gold-bg);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .cover-lead {
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--cream);
+      margin: 0 0 16px;
+    }
+
+    .cover-points {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .cover-point {
+      background: var(--green2);
+      border: 1px solid #4a6855;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .cover-repo {
+      font-size: 11.5px;
+      color: #c9d2ca;
+    }
+
+    .cover-visual {
+      position: relative;
+      height: 100%;
+      min-height: 430px;
+    }
+
+    .cover-desktop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 75%;
+    }
+
+    .cover-mobile {
+      position: absolute;
+      right: 0;
+      bottom: 6px;
+      width: 31%;
+    }
+
+    .cover-qr {
+      position: absolute;
+      left: 0;
+      bottom: 6px;
+      width: 56%;
+      background: var(--card);
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .cover-qr-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .cover-qr img {
+      width: 118px;
+      height: 118px;
+      display: block;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--white);
+    }
+
+    .cover-qr-url {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--sage-dark);
+      word-break: break-all;
+      text-decoration: none;
+    }
+
+    .cover-qr-url:hover {
+      text-decoration: underline;
+    }
+
+    /* Slide 2 */
+    .vs-layout {
+      display: grid;
+      grid-template-columns: 1fr 44px 1.08fr;
+      gap: 12px;
+      align-items: center;
+      height: 100%;
+    }
+
+    .issue-item {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 13px;
+      margin-top: 10px;
+    }
+
+    .issue-item h4 {
+      margin: 0 0 4px;
+      font-size: 13.5px;
+      color: var(--green);
+    }
+
+    .issue-item p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .arrow-mid {
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      color: var(--gold);
+      font-weight: 900;
+    }
+
+    /* Slide 3 */
+    .step-badge {
+      display: inline-block;
+      background: var(--green);
+      color: var(--white);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 5px;
+      margin-bottom: 6px;
+    }
+
+    /* Slide 4 */
+    .spot-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 9px;
+    }
+
+    .spot-sym {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--green);
+      color: var(--white);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .spot-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .spot-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Grid overview mode */
+    body.overview .stage {
+      display: block;
+    }
+
+    body.overview .deck {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 20px;
+    }
+
+    body.overview .slide {
+      display: flex;
+      cursor: pointer;
+      outline: 3px solid transparent;
+      transition: transform 0.15s ease, outline-color 0.15s ease;
+    }
+
+    body.overview .slide:hover {
+      transform: translateY(-3px);
+      outline-color: var(--gold);
+    }
+
+    /* Print / PDF export */
+    @media print {
+      @page {
+        size: 13.333in 7.5in;
+        margin: 0;
+      }
+      html, body {
+        background: var(--cream);
+      }
+      .toolbar, .progress-track {
+        display: none !important;
+      }
+      .stage {
+        padding: 0;
+        display: block;
+      }
+      .deck {
+        max-width: none;
+        display: block !important;
+      }
+      .slide {
+        display: flex !important;
+        width: 13.333in;
+        height: 7.5in;
+        border-radius: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <span class="toolbar-badge">UDC2026 応募資料</span>
+      <span>ぎふ探訪クエスト ～時をつむぐ旅人～（v0.3.0）</span>
+    </div>
+    <div class="toolbar-controls">
+      <button class="btn" id="btnPrev" type="button">← 前へ</button>
+      <span class="slide-counter" id="counter">1 / 10</span>
+      <button class="btn" id="btnNext" type="button">次へ →</button>
+      <button class="btn" id="btnGrid" type="button">一覧 (G)</button>
+      <button class="btn" id="btnPrint" type="button">PDF印刷</button>
+    </div>
+  </header>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <main class="stage">
+    <div class="deck" id="deck">
+
+      <!-- SLIDE 1: 表紙 -->
+      <section class="slide cover active" data-slide="1">
+        <div class="cover-layout">
+          <div>
+            <div class="cover-pill">UDC2026 応募資料 ｜ v0.3.0</div>
+            <div class="cover-brand">
+              <div class="emblem">岐</div>
+              <div>
+                <h1>ぎふ探訪クエスト</h1>
+                <div class="sub">～時をつむぐ旅人～</div>
+              </div>
+            </div>
+            <p class="cover-lead">
+              岐阜の魅力をRPG体験で親しみやすく伝え、<br />
+              市民とともに地域のオープンデータをつむぐ探索型Webアプリ
+            </p>
+            <div class="cover-points">
+              <div class="cover-point">① RPG形式で楽しくまち歩き＆クイズ学習</div>
+              <div class="cover-point">② 名所＋自治体（岐阜市サンプル）の情報を提供</div>
+              <div class="cover-point">③ 将来は市民が自由に登録＆オープンデータ公開</div>
+            </div>
+            <div class="cover-repo">プロトタイプ公開リポジトリ：https://github.com/masakazu-tanaka5/gifu-quest</div>
+          </div>
+          <div class="cover-visual">
+            <div class="shot-frame cover-desktop">
+              <img src="../verification/opening-desktop.png" alt="PC画面：オープニング" />
+              <div class="shot-cap">PC画面：案内役「つむぎ」と物語の始まり</div>
+            </div>
+            <div class="cover-qr">
+              <div class="cover-qr-title">アプリへアクセスはこちらから</div>
+              <img src="./app-qr.png" alt="ぎふ探訪クエスト アプリQRコード" />
+              <a class="cover-qr-url" href="https://masakazu-tanaka5.github.io/gifu-quest/" target="_blank" rel="noopener">https://masakazu-tanaka5.github.io/gifu-quest/</a>
+            </div>
+            <div class="shot-frame cover-mobile">
+              <img src="../verification/map-mobile.png" alt="スマホ画面：地図探索" />
+              <div class="shot-cap">スマホ画面：地図探索</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: 課題とアプリの目的 -->
+      <section class="slide" data-slide="2">
+        <div class="slide-header">
+          <span class="tag">PURPOSE &amp; VISION</span>
+          <h2 class="slide-title">背景の課題と、本アプリが目指す3つの価値</h2>
+        </div>
+        <div class="slide-body">
+          <div class="vs-layout">
+            <div class="card" style="height: 100%; display: flex; flex-direction: column;">
+              <div style="background:#EAE4D3; padding:8px; border-radius:6px; text-align:center; font-weight:700; font-size:14px;">地域情報・観光・オープンデータの課題</div>
+              <div class="issue-item">
+                <h4>● 自治体や観光情報が散在</h4>
+                <p>公式サイト・観光ガイド・統計資料が分かれており、来訪者や市民がまとめて楽しみながら知る機会が少ない。</p>
+              </div>
+              <div class="issue-item">
+                <h4>● 読むだけでは記憶に残りにくい</h4>
+                <p>文章中心の案内は受動的になりがちで、若年層や子どもにも親しみやすい体験設計が求められている。</p>
+              </div>
+              <div class="issue-item">
+                <h4>● 地域データの継続的な更新が困難</h4>
+                <p>行政だけでは市町村ごとの細かなスポット情報や地域の記憶を網羅・更新し続けるのが難しい。</p>
+              </div>
+            </div>
+            <div class="arrow-mid">➡</div>
+            <div style="display:flex; flex-direction:column; gap:14px; height:100%; justify-content:space-between;">
+              <div class="card dark">
+                <h3>1. RPG形式で親しみやすく伝える</h3>
+                <p>案内役「つむぎ」との物語、地図での名所発見、3択クイズと歴史カード収集で、まち歩きを楽しい冒険体験へ。</p>
+              </div>
+              <div class="card dark2">
+                <h3>2. 正確な学びと自治体情報の統合</h3>
+                <p>フィクション（物語）と事実（公式出典付きの解説・岐阜市の概要案内）を明確に分け、安心して学べる仕組みを実現。</p>
+              </div>
+              <div class="card gold">
+                <h3>3. 市民参加でつくり、オープンデータへ</h3>
+                <p>将来は登録ユーザーが自由に名所やクイズを登録できるようにし、集まった地域データをオープンデータとして公開・還元。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>2 / 10</strong></div>
+      </section>
+
+      <!-- SLIDE 3: プロトタイプ概要 -->
+      <section class="slide" data-slide="3">
+        <div class="slide-header">
+          <span class="tag">PROTOTYPE FLOW</span>
+          <h2 class="slide-title">現在のプロトタイプ（v0.3.0）：4ステップの冒険体験</h2>
+        </div>
+        <div class="slide-body" style="gap:16px; justify-content:space-between;">
+          <div class="grid-4">
+            <div class="card">
+              <span class="step-badge">STEP 1</span>
+              <h3>物語の始まり</h3>
+              <p>初回起動時に案内役「つむぎ」が登場。GPSモード／お試しモードを選んで冒険スタート。</p>
+            </div>
+            <div class="card">
+              <span class="step-badge">STEP 2</span>
+              <h3>地図で探索・発見</h3>
+              <p>地図上の名所へ近づいて発見！お試しモードなら現地に行かなくても歩行体験が可能。</p>
+            </div>
+            <div class="card">
+              <span class="step-badge">STEP 3</span>
+              <h3>会話＆3択クイズ</h3>
+              <p>初回発見時の固有会話のあと、公式出典つきの3択クイズに挑戦（何度でも再挑戦可）。</p>
+            </div>
+            <div class="card">
+              <span class="step-badge">STEP 4</span>
+              <h3>カード獲得＆図鑑</h3>
+              <p>正解すると「記憶のカード（GIFU-001〜005）」を獲得。全制覇で達成メッセージを表示。</p>
+            </div>
+          </div>
+          <div class="grid-3" style="height: 245px;">
+            <div class="shot-frame">
+              <img src="../verification/opening-desktop.png" alt="オープニング画面" />
+              <div class="shot-cap">① オープニング（モード選択）</div>
+            </div>
+            <div class="shot-frame">
+              <img src="../verification/discovery-desktop.png" alt="発見会話画面" />
+              <div class="shot-cap">② 名所発見とつむぎの会話</div>
+            </div>
+            <div class="shot-frame">
+              <img src="../verification/reward-desktop.png" alt="カード獲得画面" />
+              <div class="shot-cap">③ クイズ正解＆カード獲得演出</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>3 / 10</strong></div>
+      </section>
+
+      <!-- SLIDE 4: 画面紹介① 地図探索 -->
+      <section class="slide" data-slide="4">
+        <div class="slide-header">
+          <span class="tag">FEATURE 01</span>
+          <h2 class="slide-title">地図探索と2つのモード（現地GPS ／ お試し歩行）</h2>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 230px 1fr 1.05fr; gap:18px; height:100%; align-items:stretch;">
+            <div class="shot-frame" style="height:100%;">
+              <img src="../verification/map-mobile.png" alt="スマホ地図画面" style="max-height:415px;" />
+              <div class="shot-cap">スマホ探索画面（方向操作・進捗）</div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="card" style="flex:1;">
+                <h3>GPSモード（現地でのまち歩き）</h3>
+                <ul>
+                  <li>端末の位置情報を利用し、名所から80〜100m以内で発見</li>
+                  <li>測位精度50m以下・取得30秒以内を条件とし誤判定を防止</li>
+                  <li>GPS座標そのものは保存・独自サーバー送信しない安心設計</li>
+                </ul>
+              </div>
+              <div class="card sage" style="flex:1;">
+                <h3>お試しモード（遠隔・PCでの体験）</h3>
+                <ul>
+                  <li>地図タップ、方向ボタン、矢印キーで旅人キャラが歩行</li>
+                  <li>「この名所へお試し移動」ボタンですぐに体験可能</li>
+                  <li>遠方の審査員やユーザーも即座に全機能を試せる</li>
+                </ul>
+              </div>
+            </div>
+            <div class="card">
+              <h3>プロトタイプの探索スポット（岐阜市5名所）</h3>
+              <div class="spot-row"><div class="spot-sym">城</div><div><div class="spot-name">岐阜城</div><div class="spot-meta">歴史 ｜ 発見範囲 80m</div></div></div>
+              <div class="spot-row"><div class="spot-sym">森</div><div><div class="spot-name">岐阜公園</div><div class="spot-meta">自然・歴史 ｜ 発見範囲 100m</div></div></div>
+              <div class="spot-row"><div class="spot-sym">仏</div><div><div class="spot-name">岐阜大仏（正法寺）</div><div class="spot-meta">文化 ｜ 発見範囲 80m</div></div></div>
+              <div class="spot-row"><div class="spot-sym">社</div><div><div class="spot-name">伊奈波神社</div><div class="spot-meta">歴史・文化 ｜ 発見範囲 100m</div></div></div>
+              <div class="spot-row"><div class="spot-sym">本</div><div><div class="spot-name">ぎふメディアコスモス</div><div class="spot-meta">まち・文化 ｜ 発見範囲 100m</div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>4 / 10</strong></div>
+      </section>
+
+      <!-- SLIDE 5: 画面紹介② クイズ・カード・図鑑 -->
+      <section class="slide" data-slide="5">
+        <div class="slide-header">
+          <span class="tag">FEATURE 02</span>
+          <h2 class="slide-title">クイズ学習・記憶のカード収集・探索図鑑</h2>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 225px 1.2fr 1fr; gap:18px; height:100%; align-items:stretch;">
+            <div class="shot-frame">
+              <img src="../verification/quiz-mobile.png" alt="クイズ画面" style="max-height:415px;" />
+              <div class="shot-cap">3択クイズ＆公式出典</div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px; justify-content:space-between;">
+              <div class="shot-frame" style="flex:1;">
+                <img src="../verification/atlas-desktop.png" alt="探索図鑑画面" style="max-height:285px;" />
+                <div class="shot-cap">探索図鑑（GIFU-001〜005の獲得状況を一覧）</div>
+              </div>
+              <div class="card gold">
+                <h3>物語と歴史事実の明確な分離</h3>
+                <p>案内役「つむぎ」との会話はフィクションと明記し、クイズ解説には岐阜県観光公式サイト等の一次情報リンクを必ず掲載しています。</p>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px; justify-content:space-between;">
+              <div class="card">
+                <h3>学習体験を高める工夫</h3>
+                <ul>
+                  <li>発見済みなら現在地に関係なくクイズ再挑戦が可能</li>
+                  <li>固定カード番号（GIFU-001〜005）で収集感を演出</li>
+                  <li>記録はモード別にブラウザ保存（重複獲得なし）</li>
+                  <li>全名所制覇で「全攻略達成画面」を表示</li>
+                </ul>
+              </div>
+              <div class="shot-frame" style="flex:1;">
+                <img src="../verification/achievement-desktop.png" alt="全攻略画面" style="max-height:195px;" />
+                <div class="shot-cap">全5名所攻略時の達成メッセージ</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>5 / 10</strong></div>
+      </section>
+
+      <!-- SLIDE 6: 画面紹介③ 市の案内 -->
+      <section class="slide" data-slide="6">
+        <div class="slide-header">
+          <span class="tag">FEATURE 03</span>
+          <h2 class="slide-title">自治体の情報も知る「市の案内」スポット（岐阜市サンプル）</h2>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:20px; height:100%; align-items:stretch;">
+            <div class="shot-frame">
+              <img src="../verification/city-hall-desktop.png" alt="岐阜市役所案内画面" style="max-height:415px;" />
+              <div class="shot-cap">岐阜市役所を選択した状態：地図右側に市の概要・所在地・公式リンクを表示</div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px; justify-content:space-between;">
+              <div class="card" style="flex:1;">
+                <h3>観光スポット＋「自治体情報」の統合</h3>
+                <ul>
+                  <li>岐阜市役所を「市の案内」地点として地図・一覧に配置</li>
+                  <li>到着や発見操作なしで、いつでも市の概要・歴史的特徴・所在地・公式案内ページを閲覧可能</li>
+                  <li>クイズや図鑑の収集数（5名所）とは分離し、冒険の邪魔をしない設計</li>
+                </ul>
+              </div>
+              <div class="card gold" style="flex:1;">
+                <h3>自治体オープンデータ連携への拡張性</h3>
+                <p>現在は岐阜市のみをサンプル実装していますが、今後は e-Stat・SSDSE・岐阜県オープンデータカタログ等と連携し、人口・面積などの基礎統計や他市町村の「まちプロフィール」へ横展開できる基盤になっています。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>6 / 10</strong></div>
+      </section>
+
+      <!-- SLIDE 7: 技術構成・データ分離・品質保証 -->
+      <section class="slide" data-slide="7">
+        <div class="slide-header">
+          <span class="tag">ARCHITECTURE &amp; QUALITY</span>
+          <h2 class="slide-title">シンプルな技術構成・データ分離と品質検証</h2>
+        </div>
+        <div class="slide-body" style="gap:16px; justify-content:space-between;">
+          <div class="grid-2" style="height: auto;">
+            <div class="card">
+              <h3>軽量・サーバーレスな静的Webアプリ</h3>
+              <ul>
+                <li>HTML / CSS / Vanilla JavaScript（ビルド不要・外部依存最小限）</li>
+                <li>地図描画：Leaflet 1.9.4 ＋ OpenStreetMap</li>
+                <li>キャラクター・カード演出もCSSのみで独自実装</li>
+                <li>進捗データ：ブラウザの localStorage にモード別保存</li>
+              </ul>
+            </div>
+            <div class="card sage">
+              <h3>自動テスト＆実ブラウザ統合検証済み</h3>
+              <ul>
+                <li>Node.js 自動テスト（npm test）19件すべて成功（距離・GPS・保存・市案内分離）</li>
+                <li>実Chromeスモークテスト（1280px / 375px / 320px）実施済み</li>
+                <li>Escape / Tabキー操作や視覚効果軽減設定（prefers-reduced-motion）対応</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card">
+            <h3>将来の拡張・オープンデータ化を見据えたデータ分離設計</h3>
+            <div class="grid-4" style="margin-top:10px;">
+              <div class="issue-item" style="margin-top:0;">
+                <h4>spots.js（位置・施設）</h4>
+                <p>名所ID、名称、カテゴリ、緯度経度、発見範囲、市案内概要、座標出典URL</p>
+              </div>
+              <div class="issue-item" style="margin-top:0;">
+                <h4>quests.js（クイズ・カード）</h4>
+                <p>名所ID別の3択問題、解説、公式出典URL、固定カード番号（GIFU-001〜）</p>
+              </div>
+              <div class="issue-item" style="margin-top:0;">
+                <h4>story.js（物語・会話）</h4>
+                <p>キャラクター設定、オープニング・発見会話・達成メッセージ（創作）</p>
+              </div>
+              <div class="issue-item" style="margin-top:0; background:var(--gold-bg); border-color:var(--gold);">
+                <h4>出典・ライセンス管理</h4>
+                <p>CODH『日本歴史地名大系』(CC BY 4.0)、岐阜県観光公式、岐阜市公式</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>7 / 10</strong></div>
+      </section>
+
+      <!-- SLIDE 8: 将来構想① ユーザーによる自由なデータ登録 -->
+      <section class="slide" data-slide="8">
+        <div class="slide-header">
+          <span class="tag">FUTURE VISION 01</span>
+          <h2 class="slide-title">登録ユーザーが自由に地域データを登録できる参加型プラットフォームへ</h2>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:20px; height:100%;">
+            <div class="card">
+              <h3>市民・自治体・観光団体が参加できるデータ登録の仕組み</h3>
+              <div class="issue-item">
+                <h4>① アカウント登録・ログイン</h4>
+                <p>登録ユーザーであれば、誰でも自分の知っている地域の名所やまちの記憶を投稿可能に。</p>
+              </div>
+              <div class="issue-item">
+                <h4>② 地図ピン＆スポット情報の登録</h4>
+                <p>地図上で位置を指定し、名称・カテゴリ・紹介文・発見範囲をフォームから登録。</p>
+              </div>
+              <div class="issue-item">
+                <h4>③ クイズ＆出典リンクの投稿</h4>
+                <p>その場所ならではの3択クイズ・解説と、参考にした公式資料・出典URLをセットで入力。</p>
+              </div>
+              <div class="issue-item">
+                <h4>④ 自治体プロフィールとの紐付け</h4>
+                <p>登録スポットを市町村コードと紐付け、岐阜市以外の県内各市町村へもクエストを自動拡張。</p>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <div class="card dark" style="flex:1;">
+                <h3>なぜ「自由登録」が必要か？</h3>
+                <p>地元の人しか知らない歴史の小話、季節の見どころ、地域の文化施設は行政データだけでは網羅できません。RPGのクエストという楽しい入口があることで、市民が楽しみながら地域情報を記録・共有する動機が生まれます。</p>
+              </div>
+              <div class="card gold" style="flex:1;">
+                <h3>データの信頼性と権利クリアランス</h3>
+                <ul>
+                  <li>投稿時に出典URL・参照元の記載を推奨／必須化</li>
+                  <li>オープンデータ公開に向けたライセンス同意（CC BY等）を登録時に取得</li>
+                  <li>通報・コミュニティレビュー機能で誤情報や不適切座標を抑制</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>8 / 10</strong></div>
+      </section>
+
+      <!-- SLIDE 9: 将来構想② オープンデータ公開 -->
+      <section class="slide" data-slide="9">
+        <div class="slide-header">
+          <span class="tag">FUTURE VISION 02</span>
+          <h2 class="slide-title">収集した地域データをオープンデータとして公開・還元する循環モデル</h2>
+        </div>
+        <div class="slide-body" style="gap:18px; justify-content:space-between;">
+          <div class="grid-4">
+            <div class="card sage" style="text-align:center;">
+              <h3>1. RPGで遊ぶ</h3>
+              <p>市民・観光客がまちを歩き、クイズとカード収集を楽しむ</p>
+            </div>
+            <div class="card" style="text-align:center;">
+              <h3>2. データを登録</h3>
+              <p>登録ユーザーが地元の名所・クイズ・由来を自由に投稿</p>
+            </div>
+            <div class="card gold" style="text-align:center;">
+              <h3>3. 整備・検証</h3>
+              <p>座標・出典・ライセンスを構造化してデータセット化</p>
+            </div>
+            <div class="card dark" style="text-align:center;">
+              <h3>4. オープンデータ公開</h3>
+              <p>CSV / JSON / GeoJSONでCC BY等で誰でも利用可能に</p>
+            </div>
+          </div>
+          <div class="grid-2" style="flex:1;">
+            <div class="card">
+              <h3>公開を目指すオープンデータの構成案</h3>
+              <ul>
+                <li>形式：CSV / JSON / GeoJSON（GISやアプリで即利用可能）</li>
+                <li>項目：スポットID、名称、カテゴリ、緯度経度、市町村コード、紹介文、クイズ問題・選択肢・解説、出典URL</li>
+                <li>ライセンス：CC BY 4.0 等（出典明記で商用・非商用問わず活用可能）</li>
+                <li>個人情報保護：GPS移動履歴やユーザー個人情報は公開対象から除外</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>オープンデータ公開による社会的価値（二次活用）</h3>
+              <ul>
+                <li>教育現場：地域の歴史・地理を学ぶ郷土学習教材や校外学習の教材に</li>
+                <li>観光・インバウンド：多言語観光ガイドや周遊ルートアプリのデータ基盤に</li>
+                <li>まちづくり・研究：地域資源の分布可視化やシビックテック開発の素材に</li>
+                <li>他地域への横展開：アプリ本体とデータスキーマを共通化し全国へ展開可能</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>9 / 10</strong></div>
+      </section>
+
+      <!-- SLIDE 10: ロードマップとまとめ -->
+      <section class="slide" data-slide="10">
+        <div class="slide-header">
+          <span class="tag">ROADMAP &amp; SUMMARY</span>
+          <h2 class="slide-title">今後のロードマップとまとめ</h2>
+        </div>
+        <div class="slide-body" style="gap:16px; justify-content:space-between;">
+          <div class="grid-3">
+            <div class="card dark">
+              <div style="font-size:11px; font-weight:700; color:var(--gold-bg); margin-bottom:4px;">Phase 1：現在（v0.3.0）</div>
+              <h3>プロトタイプ完成</h3>
+              <ul>
+                <li style="color:#fff;">岐阜市5名所の探索・クイズ・カード図鑑</li>
+                <li style="color:#fff;">案内役「つむぎ」の物語体験</li>
+                <li style="color:#fff;">岐阜市役所の自治体案内サンプル</li>
+                <li style="color:#fff;">自動テスト19件・Chrome検証済み</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div style="font-size:11px; font-weight:700; color:var(--sage-dark); margin-bottom:4px;">Phase 2：短期計画</div>
+              <h3>自治体データ拡充・実地最適化</h3>
+              <ul>
+                <li>e-Stat / SSDSE等の公的統計連携（人口・面積等）</li>
+                <li>現地計測による安全な到着地点の調整</li>
+                <li>PWA化（オフライン対応）・イラスト強化</li>
+                <li>岐阜県内他市町村のサンプル追加</li>
+              </ul>
+            </div>
+            <div class="card gold">
+              <div style="font-size:11px; font-weight:700; color:var(--sage-dark); margin-bottom:4px;">Phase 3：中長期構想</div>
+              <h3>ユーザー登録＆オープンデータ公開</h3>
+              <ul>
+                <li>登録ユーザーによるスポット・クイズ投稿機能</li>
+                <li>出典・ライセンス確認とコミュニティ整備</li>
+                <li>収集データのCSV / GeoJSONオープンデータ公開</li>
+                <li>他地域のシビックテック団体との連携</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card" style="border-color:var(--gold); border-width:2px;">
+            <h3>まとめ：遊びから始まり、地域のオープンデータにつながる仕組み</h3>
+            <p>「ぎふ探訪クエスト」は、RPGゲームとしての親しみやすさと、公式出典に基づく学びの正確さを両立したプロトタイプです。今後は登録ユーザーによる自由なデータ登録と自治体情報の充実を進め、集まった地域の知恵をオープンデータとして社会に還元していきます。</p>
+            <p style="margin-top:8px; font-weight:700; color:var(--sage-dark);">GitHub: https://github.com/masakazu-tanaka5/gifu-quest</p>
+          </div>
+        </div>
+        <div class="slide-footer"><span>ぎふ探訪クエスト ～時をつむぐ旅人～ | UDC2026 応募資料</span><strong>10 / 10</strong></div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const counter = document.getElementById("counter");
+    const fill = document.getElementById("progressFill");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnGrid = document.getElementById("btnGrid");
+    const btnPrint = document.getElementById("btnPrint");
+    let current = 0;
+
+    function show(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle("active", i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      fill.style.width = `${((current + 1) / slides.length) * 100}%`;
+      btnPrev.disabled = current === 0;
+      btnNext.disabled = current === slides.length - 1;
+    }
+
+    btnPrev.addEventListener("click", () => show(current - 1));
+    btnNext.addEventListener("click", () => show(current + 1));
+    btnGrid.addEventListener("click", () => document.body.classList.toggle("overview"));
+    btnPrint.addEventListener("click", () => window.print());
+
+    slides.forEach((s, idx) => {
+      s.addEventListener("click", () => {
+        if (document.body.classList.contains("overview")) {
+          document.body.classList.remove("overview");
+          show(idx);
+        }
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") {
+        if (!document.body.classList.contains("overview")) {
+          e.preventDefault();
+          show(current + 1);
+        }
+      } else if (e.key === "ArrowLeft") {
+        if (!document.body.classList.contains("overview")) {
+          e.preventDefault();
+          show(current - 1);
+        }
+      } else if (e.key === "Home") {
+        show(0);
+      } else if (e.key === "End") {
+        show(slides.length - 1);
+      } else if (e.key.toLowerCase() === "g") {
+        document.body.classList.toggle("overview");
+      } else if (e.key === "Escape") {
+        document.body.classList.remove("overview");
+      }
+    });
+
+    show(0);
+  </script>
+</body>
+</html>
