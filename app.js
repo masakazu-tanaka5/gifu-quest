@@ -2,7 +2,7 @@ import {quests} from "./quests.js";
 import {characters,story} from "./story.js";
 import {openingSeen,markOpeningSeen,readStoryProgress,saveStoryProgress,collectionSignature,shouldCelebrate} from "./story-logic.js";
 import {answerQuest,spotState,readCompletions,saveCompletions} from "./logic.js";
-import {spots} from "./spots.js";
+import {spots,mapLocations} from "./spots.js";
 import {distanceMeters,canDiscover,readRecords,storageKey,stepPosition,interpolatePosition} from "./logic.js";
 const $ = id=>document.getElementById(id);
 const ids = spots.map(s=>s.id);
@@ -32,7 +32,7 @@ function showDialog(dialog){
   dialog.scrollTop=0;
 }
 function restoreFocus(){
-  if(!modalOpen())(focusOrigin?.isConnected?focusOrigin:$("quiz")).focus({preventScroll:true});
+  if(!modalOpen())(focusOrigin?.isConnected?focusOrigin:($("quiz")??$("atlasButton"))).focus({preventScroll:true});
 }
 const stateLabels={undiscovered:"○ 未発見",discovered:"✓ 発見済み",completed:"★ 攻略済み"};
 function state(id){return spotState(id,records,completed)}
@@ -49,22 +49,25 @@ function draw(){
   $("cardProgress").textContent=completed.size+" / "+Object.keys(quests).length;
   $("locate").disabled=!position||!map;
   const d=position?distanceMeters(position,selected):null;
+  const information=selected.type==="information";
   const done=records.has(selected.id), eligible=!walking&&canDiscover(position,selected,mode);
   $("details").innerHTML=`<div class="spot-title"><span class="emblem">${selected.symbol}</span><div><p class="category">${selected.category}</p><h2>${selected.name}</h2></div></div>
-  <p class="desc">${selected.description}</p><p class="distance">${d===null?"現在地を取得すると距離が表示されます":("現在地から "+formatDistance(d)+" ・ 発見範囲 "+selected.radius+" m")}</p>
+  <p class="desc">${selected.description}</p><p class="distance">${d===null?"現在地を取得すると距離が表示されます":("現在地から "+formatDistance(d)+(information?"":" ・ 発見範囲 "+selected.radius+" m"))}</p>
+  ${information?`<section class="city-overview" aria-labelledby="cityOverviewTitle"><h3 id="cityOverviewTitle">${selected.overview.title}</h3>${selected.overview.paragraphs.map(p=>`<p>${p}</p>`).join("")}<p class="city-address">市役所所在地：${selected.address}</p><a class="source" href="${selected.overview.sourceUrl}" target="_blank" rel="noopener noreferrer">${selected.overview.sourceLabel} ↗</a></section>`:`
   <button id="discover" class="primary" type="button" ${!eligible||done?"disabled":""}>${done?stateLabels[state(selected.id)]:walking?"移動中…":eligible?"この名所を発見する":mode==="gps"&&position&&position.accuracy>50?"GPSの精度向上を待っています":"発見範囲に近づこう"}</button>
   <button id="quiz" class="quiz-button" type="button" ${!done||!quests[selected.id]?"disabled":""}>${completed.has(selected.id)?"クイズを再閲覧・再挑戦":"クイズに挑戦する"}</button>
+  `}
   ${done&&story.discoveries[selected.id]?'<button id="conversation" class="quiz-button" type="button">つむぎとの会話を読む</button>':""}
   ${mode==="demo"?'<button id="jump" type="button" class="jump-button">この名所へお試し移動</button>':""}
-  <a class="source" href="${selected.info}" target="_blank" rel="noopener noreferrer">名所の紹介ページ ↗</a>`;
-  $("discover").onclick=discover;
-  $("quiz").onclick=()=>openQuiz(selected.id);
+  <a class="source" href="${selected.info}" target="_blank" rel="noopener noreferrer">${information?"市役所の施設案内":"名所の紹介ページ"} ↗</a>`;
+  if($("discover"))$("discover").onclick=discover;
+  if($("quiz"))$("quiz").onclick=()=>openQuiz(selected.id);
   if($("conversation"))$("conversation").onclick=()=>openScene("discovery",selected.id);
   if(mode==="demo") $("jump").onclick=()=>walkTo({lat:selected.lat,lng:selected.lng},true);
-  $("spots").innerHTML=spots.map(s=>`<button type="button" class="spot-row ${s.id===selected.id?"active":""}" data-id="${s.id}" aria-pressed="${s.id===selected.id}"><span class="emblem">${s.symbol}</span><span><strong>${s.name}</strong><small>${s.category}${position?" ・ "+formatDistance(distanceMeters(position,s)):""}</small></span><span class="state ${state(s.id)}">${stateLabels[state(s.id)]}</span></button>`).join("");
+  $("spots").innerHTML=mapLocations.map(s=>`<button type="button" class="spot-row ${s.id===selected.id?"active":""}" data-id="${s.id}" aria-pressed="${s.id===selected.id}"><span class="emblem">${s.symbol}</span><span><strong>${s.name}</strong><small>${s.category}${position?" ・ "+formatDistance(distanceMeters(position,s)):""}</small></span><span class="state ${s.type==="information"?"information":state(s.id)}">${s.type==="information"?"ⓘ 市の案内":stateLabels[state(s.id)]}</span></button>`).join("");
   if(map){
-    markers.forEach((marker,id)=>{const s=spots.find(s=>s.id===id);marker.setIcon(L.divIcon({className:"",html:`<div class="pin ${state(id)} ${selected.id===id?"is-selected":""}">${completed.has(id)?"★":records.has(id)?"✓":s.symbol}</div>`,iconSize:[34,34],iconAnchor:[17,17]}));marker.bindTooltip(s.name+"："+stateLabels[state(id)]);marker.getElement()?.setAttribute("aria-label",s.name+"："+stateLabels[state(id)]);});
-    range.setLatLng([selected.lat,selected.lng]).setRadius(selected.radius);
+    markers.forEach((marker,id)=>{const s=mapLocations.find(s=>s.id===id),info=s.type==="information",label=info?"市の案内":stateLabels[state(id)];marker.setIcon(L.divIcon({className:"",html:`<div class="pin ${info?"information":state(id)} ${selected.id===id?"is-selected":""}">${info?s.symbol:completed.has(id)?"★":records.has(id)?"✓":s.symbol}</div>`,iconSize:[34,34],iconAnchor:[17,17]}));marker.bindTooltip(s.name+"："+label);marker.getElement()?.setAttribute("aria-label",s.name+"："+label);});
+    range.setLatLng([selected.lat,selected.lng]).setRadius(information?0:selected.radius);
     if(position){
       const ll=[position.lat,position.lng];
       if(!player)player=L.marker(ll,{icon:L.divIcon({className:"traveler-marker",html:travelerHTML,iconSize:[40,48],iconAnchor:[20,44]}),interactive:false,zIndexOffset:1000}).addTo(map);
@@ -124,7 +127,7 @@ function setPosition(p){
   draw();
 }
 function discover(){
-  if(modalOpen()||walking||!canDiscover(position,selected,mode)||records.has(selected.id))return;
+  if(selected.type==="information"||modalOpen()||walking||!canDiscover(position,selected,mode)||records.has(selected.id))return;
   records.add(selected.id);
   const persisted=save();
   draw();
@@ -154,7 +157,7 @@ function switchMode(next){
     draw();
   },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
 }
-$("spots").addEventListener("click",e=>{const row=e.target.closest("[data-id]");if(row)select(spots.find(s=>s.id===row.dataset.id))});
+$("spots").addEventListener("click",e=>{const row=e.target.closest("[data-id]");if(row)select(mapLocations.find(s=>s.id===row.dataset.id))});
 $("walkControls").addEventListener("click",e=>{const button=e.target.closest("[data-direction]");if(button)walkDirection(button.dataset.direction)});
 document.addEventListener("keydown",e=>{
   if(mode!=="demo"||!map||document.querySelector("dialog[open]")||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
@@ -282,10 +285,10 @@ document.querySelectorAll("dialog").forEach(d=>d.addEventListener("close",restor
 if(window.L){
   map=L.map("map",{scrollWheelZoom:true,keyboard:false}).setView([35.431,136.771],14);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-  spots.forEach(s=>{const marker=L.marker([s.lat,s.lng],{title:s.name,alt:s.name,keyboard:true}).addTo(map);marker.on("click",()=>select(s));markers.set(s.id,marker)});
+  mapLocations.forEach(s=>{const marker=L.marker([s.lat,s.lng],{title:s.name,alt:s.name,keyboard:true}).addTo(map);marker.on("click",()=>select(s));markers.set(s.id,marker)});
   range=L.circle([selected.lat,selected.lng],{radius:selected.radius,color:"#9a763d",fillColor:"#d7b56b",fillOpacity:.16,weight:1.5,interactive:false}).addTo(map);
   map.on("click",e=>{if(mode==="demo")walkTo({lat:e.latlng.lat,lng:e.latlng.lng})});
-  map.fitBounds(spots.map(s=>[s.lat,s.lng]),{padding:[35,35],maxZoom:15});
+  map.fitBounds(mapLocations.map(s=>[s.lat,s.lng]),{padding:[35,35],maxZoom:15});
 }else{$("mapError").hidden=false}
 draw();
 let seen=false;

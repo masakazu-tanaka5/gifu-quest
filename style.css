@@ -53,6 +53,10 @@ dialog{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contai
 @media(max-width:760px){.masthead{flex-wrap:wrap}.header-actions{margin-left:auto}.header-actions button{min-height:44px}.atlas-grid{grid-template-columns:1fr}dialog{padding:18px}.spot-row{grid-template-columns:34px minmax(0,1fr)}.spot-row .state{grid-column:2}.intro{align-items:flex-start}.progress-box strong{font-size:20px}}
 
 /* Original guide and memory cards; all artwork is CSS, with no external assets. */
+.pin.information{background:#526f7b;border-radius:9px;border:3px double #fff}
+.state.information{color:#3d6272}
+.city-overview{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.city-overview h3{font-size:17px}.city-overview p{font-size:14px;line-height:1.8;margin-top:10px}.city-overview .city-address{font-size:12px}
 .brand-subtitle{display:block;font-size:12px;letter-spacing:.12em;margin-top:4px}
 .brand{min-width:0}.brand h1{overflow-wrap:anywhere}.brand-mark{flex-shrink:0}
 .story-dialog{width:min(540px,calc(100vw - 24px))}

@@ -80,6 +80,27 @@ try{
   assert.equal(await evaluate('document.querySelector("#quiz").disabled'),true);
   await waitFor('!!document.querySelector(".traveler")');
   assert.ok(await evaluate('document.querySelector(".leaflet-pane") && getComputedStyle(document.querySelector(".leaflet-pane")).position==="absolute"'),"Leaflet CSS loaded");
+  await click('[data-id="city-hall"]');
+  assert.ok(await evaluate('document.querySelector(".city-overview").textContent.includes("県庁所在地")'));
+  assert.equal(await evaluate('!!document.querySelector("#discover") || !!document.querySelector("#quiz")'),false);
+  assert.equal(await evaluate('document.querySelector("#progress").textContent'),"0 / 5");
+  assert.equal(await evaluate('document.querySelector("#cardProgress").textContent'),"0 / 5");
+  await capture("city-hall-desktop");
+  for(const width of [375,320]){
+    await cdp("Emulation.setDeviceMetricsOverride",{width,height:740,deviceScaleFactor:1,mobile:true});
+    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
+    assert.ok(await evaluate('document.querySelector(".city-overview").scrollWidth<=document.querySelector(".city-overview").clientWidth'));
+  }
+  await evaluate('document.querySelector("#details").scrollIntoView()');await capture("city-hall-mobile");
+  await click('[data-id="park"]');await click(".pin.information");
+  assert.ok(await evaluate('!!document.querySelector(".pin.information.is-selected") && !!document.querySelector("#cityOverviewTitle")'));
+  await mode("gps");
+  assert.ok(await evaluate('!!document.querySelector(".city-overview") && !document.querySelector("#quiz")'));
+  await mode("demo");await click("#atlasButton");
+  assert.equal(await evaluate('document.querySelectorAll("#atlasCards article").length'),5);
+  await click("#atlasDialog form button");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await evaluate("scrollTo(0,0)");await click('[data-id="park"]');
   await click("#jump");await click("#discover");
   await fit("#storyDialog");await capture("discovery-desktop");
   await discoveryQuiz();
