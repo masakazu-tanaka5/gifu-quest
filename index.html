@@ -20,6 +20,7 @@
     </section>
     <div class="layout">
       <section class="map-panel" aria-label="探索地図">
+        <div class="map-viewport">
         <div id="map" aria-label="岐阜市の地図"></div>
         <div id="mapError" class="map-error" hidden>地図を読み込めません。インターネット接続をご確認ください。</div>
         <div id="walkControls" class="walk-controls" aria-label="旅人の移動">
@@ -27,6 +28,7 @@
           <button data-direction="west" type="button" aria-label="西へ歩く">←</button>
           <button data-direction="south" type="button" aria-label="南へ歩く">↓</button>
           <button data-direction="east" type="button" aria-label="東へ歩く">→</button>
+        </div>
         </div>
         <div class="map-footer"><span id="positionStatus" role="status" aria-live="polite">お試し位置：岐阜公園周辺</span><button id="locate" type="button">現在地に移動</button></div>
       </section>

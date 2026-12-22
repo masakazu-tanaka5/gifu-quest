@@ -4,7 +4,8 @@ main{max-width:1320px;margin:auto;padding:28px 20px 12px}.intro{display:flex;jus
 @media(max-width:760px){.masthead{padding:13px 14px}.brand-mark{width:36px;height:36px;font-size:22px}.brand h1{font-size:16px}.brand p{font-size:10px}.mode-button{padding:8px;font-size:11px}main{padding:18px 12px}.layout{display:flex;flex-direction:column;gap:12px}.map-panel{width:100%}#map{height:43vh;min-height:275px;max-height:440px}.intro{margin-bottom:15px;gap:10px}.progress-box{min-width:87px}.progress-box progress{width:87px}.progress-box strong{font-size:21px}.intro p:last-child{font-size:12px}.selected{padding:15px}.map-footer{padding:8px 10px}.side{gap:12px}.brand{gap:7px}}
 
 /* Original traveler, with an anchored shadow and two separately animated feet. */
-.walk-controls{position:absolute;right:12px;top:12px;z-index:500;display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(2,34px);gap:3px;padding:6px;background:#fffdf5e8;border:1px solid #c9c8b7;border-radius:12px;box-shadow:0 2px 8px #0002}
+.map-viewport{position:relative}
+.walk-controls{position:absolute;left:12px;bottom:28px;z-index:500;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:3px;padding:6px;background:#fffdf5e8;border:1px solid #c9c8b7;border-radius:12px;box-shadow:0 2px 8px #0002}
 .walk-controls[hidden]{display:none}
 .walk-controls button{display:grid;place-items:center;padding:0;background:#f2eee0;border-color:#d1cdbd;border-radius:7px;font:bold 21px/1 sans-serif;color:#354b3a;touch-action:manipulation}
 .walk-controls button[data-direction=north]{grid-area:1/2}
